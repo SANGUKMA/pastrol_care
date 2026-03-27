@@ -1,0 +1,94 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+// ─── 교회 프로필 ───
+
+model ChurchProfile {
+  id              String   @id @default(cuid())
+  churchName      String
+  denomination    String
+  pastorName      String
+  churchSize      String
+  memberCount     Int?
+  departments     String   @default("[]") // JSON: Department[]
+  worshipServices String   @default("[]") // JSON: WorshipService[]
+  annualPlans     AnnualPlan[]
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+// ─── 연간 목회계획 ───
+
+model AnnualPlan {
+  id                    String   @id @default(cuid())
+  profileId             String
+  profile               ChurchProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  year                  Int
+  vision                String   @default("")
+  themeVerse            String   @default("")
+  themeVerseRef         String   @default("")
+  goals                 String   @default("[]")   // JSON: string[]
+  quarterlyThemes       String   @default("[]")   // JSON: QuarterlyTheme[]
+  monthlyPlans          String   @default("[]")   // JSON: MonthlyPlan[]
+  departmentPlans       String   @default("[]")   // JSON: DepartmentPlan[] (SMART+KPI)
+  specialEvents         String   @default("[]")   // JSON: PlannedEvent[]
+  liturgicalEvents      String   @default("[]")   // JSON: LiturgicalEvent[]
+  bibleVerseMapping     String   @default("[]")   // JSON: BibleVerseMapping[]
+  previousYearDiagnosis String   @default("{}")   // JSON: Diagnosis
+  budgetPlan            String   @default("[]")   // JSON: BudgetItem[]
+  staffPlan             String   @default("[]")   // JSON: StaffItem[]
+  uploadedFiles         String   @default("[]")   // JSON: UploadedFile[]
+  status                String   @default("DRAFT")
+  sermonPlans           SermonPlan[]
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  @@unique([profileId, year])
+}
+
+// ─── 설교계획 ───
+
+model SermonPlan {
+  id           String   @id @default(cuid())
+  annualPlanId String
+  annualPlan   AnnualPlan @relation(fields: [annualPlanId], references: [id], onDelete: Cascade)
+  year         Int
+  status       String   @default("PENDING")
+  sermons      Sermon[]
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@unique([annualPlanId])
+}
+
+// ─── 개별 설교 ───
+
+model Sermon {
+  id              String   @id @default(cuid())
+  sermonPlanId    String
+  sermonPlan      SermonPlan @relation(fields: [sermonPlanId], references: [id], onDelete: Cascade)
+  date            String
+  worshipType     String
+  title           String   @default("")
+  bibleReference  String   @default("")
+  bibleBook       String   @default("")
+  bibleChapter    Int      @default(0)
+  bibleVerseStart Int      @default(0)
+  bibleVerseEnd   Int?
+  keyMessage      String   @default("")
+  liturgicalSeason String?
+  quarterlyTheme  String?
+  monthlyTheme    String?
+  seriesName      String?
+  isEdited        Boolean  @default(false)
+  orderIndex      Int      @default(0)
+
+  @@index([sermonPlanId, worshipType])
+  @@index([sermonPlanId, date])
+}
